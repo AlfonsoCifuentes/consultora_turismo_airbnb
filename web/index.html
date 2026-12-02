@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
+    <title>Urban Tourism &amp; Airbnb Impact · Madrid, Barcelona y Mallorca</title>
+    <meta name="description" content="Dashboard de impacto urbano de Airbnb en Madrid, Barcelona y Mallorca: densidad, ratio turístico/residencial, saturación, precios y ocupación." />
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏛️</text></svg>" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@stlite/browser@1.13.0/build/stlite.css" />
+    <style>
+      html, body { background: #0e1117; color: #fafafa; margin: 0; }
+      #loader {
+        position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+        gap: 14px; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background: #0e1117; z-index: 10;
+        transition: opacity .4s ease;
+      }
+      #loader h1 { font-size: 1.25rem; font-weight: 600; margin: 0; color: #fafafa; }
+      #loader p { margin: 0; color: #9aa4b2; font-size: .95rem; max-width: 34rem; text-align: center; line-height: 1.5; padding: 0 1rem; }
+      #loader .bar { width: 220px; height: 3px; background: #1e1e1e; border-radius: 3px; overflow: hidden; }
+      #loader .bar::after { content: ""; display: block; width: 40%; height: 100%; background: #00d4ff; animation: slide 1.2s ease-in-out infinite; }
+      @keyframes slide { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+      #loader.hidden { opacity: 0; pointer-events: none; }
+    </style>
+  </head>
+  <body>
+    <div id="loader" role="status" aria-live="polite">
+      <h1>Impacto urbano de Airbnb · Madrid, Barcelona y Mallorca</h1>
+      <div class="bar"></div>
+      <p>El análisis se ejecuta en tu navegador (Python + Streamlit sobre WebAssembly). La primera carga tarda unos segundos; las siguientes son más rápidas.</p>
+    </div>
+    <div id="root"></div>
+    <script type="module">
+      import { mount } from "https://cdn.jsdelivr.net/npm/@stlite/browser@1.13.0/build/stlite.js";
+
+      const asset = (path) => ({ url: new URL(path, window.location.href).toString() });
+
+      mount(
+        {
+          requirements: ["plotly==5.24.1", "folium"],
+          entrypoint: "streamlit_app/app_unificada.py",
+          files: {
+            "streamlit_app/app_unificada.py": asset("./streamlit_app/app_unificada.py"),
+            "fondobannerconsultora.jpg": asset("./fondobannerconsultora.jpg"),
+            "data/processed/listings_unificado.csv": asset("./data/processed/listings_unificado.csv"),
+            "data/processed/metadatos_trazabilidad.json": asset("./data/processed/metadatos_trazabilidad.json"),
+            "data/processed/neighbourhoods_madrid.geojson": asset("./data/processed/neighbourhoods_madrid.geojson"),
+            "data/processed/neighbourhoods_barcelona.geojson": asset("./data/processed/neighbourhoods_barcelona.geojson"),
+            "data/processed/neighbourhoods_mallorca.geojson": asset("./data/processed/neighbourhoods_mallorca.geojson"),
+          },
+          streamlitConfig: {
+            "theme.primaryColor": "#00d4ff",
+            "theme.backgroundColor": "#0e1117",
+            "theme.secondaryBackgroundColor": "#1e1e1e",
+            "theme.textColor": "#fafafa",
+            "client.toolbarMode": "viewer",
+          },
+        },
+        document.getElementById("root"),
+      );
+
+      // Oculta el aviso de carga en cuanto Streamlit pinta la app.
+      const loader = document.getElementById("loader");
+      const hide = () => { loader.classList.add("hidden"); setTimeout(() => loader.remove(), 500); };
+      const obs = new MutationObserver(() => {
+        if (document.querySelector('[data-testid="stAppViewContainer"] h1, [data-testid="stSidebar"]')) { obs.disconnect(); hide(); }
+      });
+      obs.observe(document.body, { childList: true, subtree: true });
+      setTimeout(hide, 120000);
+    </script>
+  </body>
+</html>
